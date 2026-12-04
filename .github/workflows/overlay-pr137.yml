@@ -1,0 +1,26 @@
+# Review of StaysUp/agentbus#137, run in a fork only: the PR's test on the
+# overlay backend, which mounts only as root on Linux.
+name: review-137-overlay
+on: [push, workflow_dispatch]
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build the test binary with the fix, and one with main's changeset.go
+        run: |
+          go test -c -o fixed.test ./isolation
+          cp workspace/changeset.go /tmp/changeset.go
+          git show dc89b20:workspace/changeset.go > workspace/changeset.go
+          go test -c -o before.test ./isolation
+          cp /tmp/changeset.go workspace/changeset.go
+          git --version; uname -r
+      - name: With the fix, as root (overlay mounts)
+        run: sudo ./fixed.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1
+      - name: Without the fix, as root (expected to fail)
+        run: sudo ./before.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1 || echo "FAILED WITHOUT THE FIX, as expected"
+      - name: With the fix, not root (copy and git only)
+        run: ./fixed.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1
