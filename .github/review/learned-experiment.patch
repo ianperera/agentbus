@@ -1,0 +1,48 @@
+diff --git a/isolation/checkpoints.go b/isolation/checkpoints.go
+index 04fab7a..c73712c 100644
+--- a/isolation/checkpoints.go
++++ b/isolation/checkpoints.go
+@@ -487,15 +487,40 @@ func learnBase(s *Space, k keeper, changed []fileDiff) ([]string, error) {
+ 	if learned == nil {
+ 		return nil, nil
+ 	}
+-	b, _ := json.Marshal(learned)
++	b, _ := json.Marshal(learnedList(learned))
+ 	return saved, writeFileAtomic(filepath.Join(s.state(), "learned.json"), b)
+ }
+ 
+ // readLearned is the space's learned Base hashes, by path.
+ func readLearned(s *Space) map[string]workspace.File {
+ 	out := map[string]workspace.File{}
+-	if b, err := os.ReadFile(filepath.Join(s.state(), "learned.json")); err == nil {
+-		_ = json.Unmarshal(b, &out)
++	b, err := os.ReadFile(filepath.Join(s.state(), "learned.json"))
++	if err != nil {
++		return out
++	}
++	var list []learnedEntry
++	if json.Unmarshal(b, &list) == nil {
++		for _, e := range list {
++			out[string(e.Path)] = e.File
++		}
++		return out
++	}
++	_ = json.Unmarshal(b, &out) // a map, as written before
++	return out
++}
++
++// learnedEntry is one learned hash as learned.json keeps it: the path as its
++// bytes, since a JSON key or string must be UTF-8 and a name need not be
++// (REVIEW EXPERIMENT for #137, not a proposed format).
++type learnedEntry struct {
++	Path []byte         `json:"path"`
++	File workspace.File `json:"file"`
++}
++
++func learnedList(m map[string]workspace.File) []learnedEntry {
++	out := make([]learnedEntry, 0, len(m))
++	for p, f := range m {
++		out = append(out, learnedEntry{Path: []byte(p), File: f})
+ 	}
+ 	return out
+ }

@@ -27,3 +27,16 @@ jobs:
         run: sudo ./before.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1 || echo "FAILED WITHOUT THE FIX, as expected"
       - name: With the fix, not root (copy and git only)
         run: ./fixed.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1
+      - name: Debug, as root - what the changeset and learned.json hold
+        continue-on-error: true
+        run: |
+          cp .github/review/zz_debug137_test.go isolation/
+          go test -c -o debug.test ./isolation
+          sudo ./debug.test -test.run 'TestDebug137' -test.v -test.count=1
+          rm isolation/zz_debug137_test.go
+      - name: Experiment, as root - learned.json keeps raw names
+        run: |
+          git apply .github/review/learned-experiment.patch
+          go test -c -o learned.test ./isolation
+          git checkout isolation/checkpoints.go
+          sudo ./learned.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1
