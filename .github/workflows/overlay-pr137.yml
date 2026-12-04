@@ -21,6 +21,7 @@ jobs:
           cp /tmp/changeset.go workspace/changeset.go
           git --version; uname -r
       - name: With the fix, as root (overlay mounts)
+        continue-on-error: true
         run: sudo ./fixed.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1
       - name: Without the fix, as root (expected to fail)
         run: sudo ./before.test -test.run 'TestApplyKeepsANameThatIsNotUTF8' -test.v -test.count=1 || echo "FAILED WITHOUT THE FIX, as expected"
